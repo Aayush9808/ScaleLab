@@ -3,6 +3,7 @@ engine/build/
 web/.next/
 web/node_modules/
 web/out/
+*.tsbuildinfo
 
 # OS & editor files
 .DS_Store
