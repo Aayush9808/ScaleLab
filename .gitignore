@@ -1,0 +1,16 @@
+# Build outputs
+engine/build/
+web/.next/
+web/node_modules/
+web/out/
+
+# OS & editor files
+.DS_Store
+*.swp
+.vscode/
+.idea/
+
+# Env files
+.env
+.env.local
+.env.*.local

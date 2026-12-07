@@ -1,0 +1,61 @@
+name: ScaleLab CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  cpp-engine:
+    name: C++20 Engine Build, Tests & Benchmarks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure CMake
+        run: cmake -S engine -B engine/build -DCMAKE_BUILD_TYPE=Release
+      - name: Build Engine, CLI, Tests & Benchmarks
+        run: cmake --build engine/build -j
+      - name: Run C++20 Unit Tests
+        run: ctest --test-dir engine/build --output-on-failure
+      - name: Run C++20 Benchmark Smoke
+        run: ./engine/build/scalelab_bench
+      - name: Upload Compiled Engine Binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: scalelab-cli-linux
+          path: engine/build/scalelab_cli
+          retention-days: 1
+
+  web-studio:
+    name: ScaleLab Studio Typecheck, E2E & Build
+    runs-on: ubuntu-latest
+    needs: cpp-engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Download Compiled Engine Binary
+        uses: actions/download-artifact@v4
+        with:
+          name: scalelab-cli-linux
+          path: engine/build
+      - name: Ensure Executable Permission
+        run: chmod +x engine/build/scalelab_cli
+      - name: Install Web Dependencies
+        working-directory: web
+        run: npm ci
+      - name: Verify All Templates & Determinism E2E
+        run: node --experimental-strip-types scripts/verify_e2e.mjs
+      - name: Typecheck Studio
+        working-directory: web
+        run: npm run typecheck
+      - name: Build Studio
+        working-directory: web
+        run: npm run build
